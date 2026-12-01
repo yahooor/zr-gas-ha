@@ -430,23 +430,42 @@ async def test_coordinator_real_refresh_snapshot_failure_never_uses_crm(snapshot
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("balance", [0, 20, None])
-async def test_successful_refresh_updates_repairs(balance):
+@pytest.mark.parametrize(
+    "balance, volume, threshold, expected",
+    [
+        (0, 30, 10, False),
+        (500, 0, 10, True),
+        (500, 9.9, 10, True),
+        (500, 10, 10, False),
+        (0, None, 10, False),
+        (0, 0, 0, False),
+    ],
+)
+async def test_successful_refresh_updates_meter_volume_repairs(
+    balance, volume, threshold, expected
+):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
-    from zr_gas.models import ZrGasCustomerDetail
+    from zr_gas.models import ZrGasCustomerDetail, ZrGasMeterSnapshot
 
+    snapshot = (
+        ZrGasMeterSnapshot(volume, datetime(2040, 4, 11, tzinfo=ZoneInfo("Asia/Shanghai")))
+        if volume is not None
+        else None
+    )
     api = SimpleNamespace(
-        get_cust_info=AsyncMock(return_value=ZrGasCustomerDetail("C01", "Example", "", balance)),
+        get_cust_info=AsyncMock(
+            return_value=ZrGasCustomerDetail("C01", "Example", "", balance, qty_meter_balance=0)
+        ),
         get_customer_money_list=AsyncMock(return_value=[]),
         get_meter_info=AsyncMock(return_value=None),
         get_payment_log=AsyncMock(return_value=[]),
-        get_meter_snapshot=AsyncMock(return_value=None),
+        get_meter_snapshot=AsyncMock(return_value=snapshot),
     )
     hass = SimpleNamespace()
     coordinator = zr_gas.ZrGasDataUpdateCoordinator(
-        hass, api, "mp", "C01", "Example", 21600, TierConfig(), balance_threshold=10
+        hass, api, "mp", "C01", "Example", 21600, TierConfig(), meter_volume_threshold=threshold
     )
     with (
         patch.object(zr_gas.ir, "async_create_issue") as create,
@@ -458,13 +477,14 @@ async def test_successful_refresh_updates_repairs(balance):
     assert (hass, zr_gas.DOMAIN, "token_expired_C01") in [
         call.args for call in delete.call_args_list
     ]
-    if balance == 0:
-        assert create.call_args.args == (hass, zr_gas.DOMAIN, "balance_low_C01")
+    issue = (hass, zr_gas.DOMAIN, "meter_volume_low_mp_C01")
+    if expected:
+        assert create.call_args.args == issue
+        assert create.call_args.kwargs["translation_key"] == "meter_volume_low"
+        assert create.call_args.kwargs["translation_placeholders"]["volume"] == f"{volume:.2f}"
     else:
         create.assert_not_called()
-        assert (hass, zr_gas.DOMAIN, "balance_low_C01") in [
-            call.args for call in delete.call_args_list
-        ]
+        assert issue in [call.args for call in delete.call_args_list]
 
 
 @pytest.mark.asyncio

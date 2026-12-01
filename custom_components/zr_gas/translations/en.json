@@ -60,10 +60,10 @@
     "step": {
       "init": {
         "title": "ZR Gas Options",
-        "description": "Adjust refresh interval, balance alert, bill query range and tiered pricing",
+        "description": "Adjust refresh interval, in-meter gas volume alert, bill query range and tiered pricing",
         "data": {
           "update_interval": "Update interval (seconds)",
-          "balance_threshold": "Balance alert threshold (CNY)",
+          "meter_volume_threshold": "In-meter gas volume alert threshold (m³, 0 disables)",
           "bill_query_years": "Bill query years",
           "yearly_step_2_start_volume": "Tier 2 start volume (m³)",
           "yearly_step_3_start_volume": "Tier 3 start volume (m³)",
@@ -185,8 +185,9 @@
         }
       }
     },
-    "balance_low": {
-      "title": "Gas balance low"
+    "meter_volume_low": {
+      "title": "In-meter gas volume is low",
+      "description": "The meter for {cust_name} has {volume} m³ remaining, below the {threshold} m³ alert threshold."
     }
   }
 }

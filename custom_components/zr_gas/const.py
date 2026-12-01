@@ -52,7 +52,7 @@ SOURCE_MINIAPP_UNKNOWN = "中燃在线小程序"
 CONF_SOURCE = "source"
 CONF_ACCESS_TOKEN = "access_token"
 CONF_UPDATE_INTERVAL = "update_interval"
-CONF_BALANCE_THRESHOLD = "balance_threshold"
+CONF_METER_VOLUME_THRESHOLD = "meter_volume_threshold"
 CONF_USER_ID = "user_id"
 CONF_X_MAS_APP_INFO = "x_mas_app_info"
 CONF_MOBILE = "mobile"
@@ -71,7 +71,7 @@ CONF_CUSTOMERS = "customers"  # 已绑定的燃气客户列表
 
 # Defaults
 DEFAULT_UPDATE_INTERVAL = 21600  # 6 hours in seconds
-DEFAULT_BALANCE_THRESHOLD = 50.0  # CNY
+DEFAULT_METER_VOLUME_THRESHOLD = 10.0  # m³; 0 disables the alert
 
 # 阶梯气价默认值（张家界民用天然气）
 DEFAULT_TIER_2_START = 400  # m³

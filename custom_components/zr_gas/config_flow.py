@@ -29,9 +29,9 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import ZrGasAuthError, ZrGasMpApi, ZrGasPayApi, ZrGasSmsError
 from .const import (
     CONF_ACCESS_TOKEN,
-    CONF_BALANCE_THRESHOLD,
     CONF_BILL_YEARS,
     CONF_CUSTOMERS,
+    CONF_METER_VOLUME_THRESHOLD,
     CONF_MOBILE,
     CONF_SOURCE,
     CONF_TIER_1_PRICE,
@@ -43,8 +43,8 @@ from .const import (
     CONF_UPDATE_INTERVAL,
     CONF_USER_ID,
     CONF_X_MAS_APP_INFO,
-    DEFAULT_BALANCE_THRESHOLD,
     DEFAULT_BILL_YEARS,
+    DEFAULT_METER_VOLUME_THRESHOLD,
     DEFAULT_TIER_1_PRICE,
     DEFAULT_TIER_2_PRICE,
     DEFAULT_TIER_2_START,
@@ -419,7 +419,7 @@ class ZrGasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             },
             options={
                 CONF_UPDATE_INTERVAL: DEFAULT_UPDATE_INTERVAL,
-                CONF_BALANCE_THRESHOLD: DEFAULT_BALANCE_THRESHOLD,
+                CONF_METER_VOLUME_THRESHOLD: DEFAULT_METER_VOLUME_THRESHOLD,
             },
         )
 
@@ -634,7 +634,7 @@ class ZrGasOptionsFlow(config_entries.OptionsFlow):
 
     Allows users to update:
     - Data refresh interval (seconds)
-    - Balance alert threshold (CNY)
+    - In-meter gas volume alert threshold (m³)
     - Bill query range (years)
     - Tiered gas pricing parameters
     """
@@ -673,9 +673,9 @@ class ZrGasOptionsFlow(config_entries.OptionsFlow):
                         ),
                     ): vol.All(int, vol.Range(min=300)),
                     vol.Optional(
-                        CONF_BALANCE_THRESHOLD,
+                        CONF_METER_VOLUME_THRESHOLD,
                         default=self._config_entry.options.get(
-                            CONF_BALANCE_THRESHOLD, DEFAULT_BALANCE_THRESHOLD
+                            CONF_METER_VOLUME_THRESHOLD, DEFAULT_METER_VOLUME_THRESHOLD
                         ),
                     ): vol.All(float, vol.Range(min=0)),
                     vol.Optional(
