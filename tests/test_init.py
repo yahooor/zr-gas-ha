@@ -430,6 +430,44 @@ async def test_coordinator_real_refresh_snapshot_failure_never_uses_crm(snapshot
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("balance", [0, 20, None])
+async def test_successful_refresh_updates_repairs(balance):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from zr_gas.models import ZrGasCustomerDetail
+
+    api = SimpleNamespace(
+        get_cust_info=AsyncMock(return_value=ZrGasCustomerDetail("C01", "Example", "", balance)),
+        get_customer_money_list=AsyncMock(return_value=[]),
+        get_meter_info=AsyncMock(return_value=None),
+        get_payment_log=AsyncMock(return_value=[]),
+        get_meter_snapshot=AsyncMock(return_value=None),
+    )
+    hass = SimpleNamespace()
+    coordinator = zr_gas.ZrGasDataUpdateCoordinator(
+        hass, api, "mp", "C01", "Example", 21600, TierConfig(), balance_threshold=10
+    )
+    with (
+        patch.object(zr_gas.ir, "async_create_issue") as create,
+        patch.object(zr_gas.ir, "async_delete_issue") as delete,
+    ):
+        data = await coordinator._async_update_data()
+
+    assert data.balance == balance
+    assert (hass, zr_gas.DOMAIN, "token_expired_C01") in [
+        call.args for call in delete.call_args_list
+    ]
+    if balance == 0:
+        assert create.call_args.args == (hass, zr_gas.DOMAIN, "balance_low_C01")
+    else:
+        create.assert_not_called()
+        assert (hass, zr_gas.DOMAIN, "balance_low_C01") in [
+            call.args for call in delete.call_args_list
+        ]
+
+
+@pytest.mark.asyncio
 async def test_partial_history_marks_derived_values_untrusted():
     from types import SimpleNamespace
     from unittest.mock import AsyncMock

@@ -601,7 +601,7 @@ class ZrGasDataUpdateCoordinator(DataUpdateCoordinator[ZrGasDeviceData]):
                     gas_price = round(monthly_cost / monthly_usage, 3)
                     price_source = "derived"
 
-            return ZrGasDeviceData(
+            data = ZrGasDeviceData(
                 source=self.source,
                 balance=detail.balance,
                 cust_code=detail.cust_code,
@@ -698,8 +698,8 @@ class ZrGasDataUpdateCoordinator(DataUpdateCoordinator[ZrGasDeviceData]):
                 ir.async_delete_issue(self.hass, DOMAIN, f"balance_low_{self.cust_code}")
 
             _LOGGER.debug(
-                "Data updated for %s (source=%s): balance=%.2f, usage=%.2f, "
-                "cost=%.2f, annual=%.2f, tier=%d",
+                "Data updated for %s (source=%s): balance=%s, usage=%s, "
+                "cost=%s, annual=%s, tier=%s",
                 self.cust_name,
                 self.source,
                 detail.balance,
@@ -708,3 +708,4 @@ class ZrGasDataUpdateCoordinator(DataUpdateCoordinator[ZrGasDeviceData]):
                 annual_usage,
                 current_tier,
             )
+            return data
