@@ -24,35 +24,44 @@ jobs:
         run: |
           mkdir -p build/custom_components
           cp -r custom_components/zr_gas build/custom_components/
-          cd build && zip -r ../zr_gas.zip custom_components/
-          rm -rf build
-          echo "✅ Created zr_gas.zip with correct structure"
+          (cd build && zip -r ../zr_gas.zip custom_components/)
+          cp www/zr_gas_card/zr-gas-card.js zr-gas-card.js
+          CARD_VERSION=$(sed -n "s/^const CARD_VERSION = '\([0-9.]*\)';$/\1/p" zr-gas-card.js)
+          test -n "$CARD_VERSION"
+          cp zr-gas-card.js "zr-gas-card-v${CARD_VERSION}.js"
 
       - name: Extract version from manifest.json
         id: version
         run: |
-          VERSION=$(grep '"version"' custom_components/zr_gas/manifest.json | sed -E 's/.*"version": "(.*)".*/\1/')
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          VERSION=$(python -c 'import json; print(json.load(open("custom_components/zr_gas/manifest.json"))["version"])')
+          test "${GITHUB_REF_NAME}" = "v${VERSION}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Version: $VERSION"
 
       - name: Generate release notes
         id: release_notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          # Extract release notes from README.md
-          NOTES=$(awk '/^### v${{ steps.version.outputs.version }}/,/^### v/' README.md | head -n -2 | tail -n +2)
+          NOTES=$(awk -v tag="v$VERSION" '
+            /^### / { if (found) exit; found = ($2 == tag); next }
+            found { print }
+          ' README.md)
           if [ -z "$NOTES" ]; then
-            NOTES="Release v${{ steps.version.outputs.version }}"
+            NOTES="Release v$VERSION"
           fi
-          echo "notes<<EOF" >> $GITHUB_OUTPUT
-          echo "$NOTES" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          delimiter="NOTES_$(python -c 'import uuid; print(uuid.uuid4().hex)')"
+          printf 'notes<<%s\n%s\n%s\n' "$delimiter" "$NOTES" "$delimiter" >> "$GITHUB_OUTPUT"
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           name: v${{ steps.version.outputs.version }}
           body: ${{ steps.release_notes.outputs.notes }}
-          files: zr_gas.zip
+          files: |
+            zr_gas.zip
+            zr-gas-card.js
+            zr-gas-card-v*.js
           draft: false
           prerelease: false
         env:

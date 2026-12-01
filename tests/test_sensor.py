@@ -135,8 +135,22 @@ def test_sensor_snapshot_pair_missing_values_and_zero():
         "gas_price",
     ):
         assert entities[key].native_value is None
-    attrs = entities["annual_usage"].extra_state_attributes
-    assert attrs["history_complete"] is False and attrs["missing_years"] == [2040]
+    for key in ("annual_usage", "tier_remaining", "gas_price"):
+        attrs = entities[key].extra_state_attributes
+        assert attrs["history_complete"] is False and attrs["missing_years"] == [2040]
+        assert (
+            not {
+                "current_tier",
+                "current_tier_price",
+                "tier_remaining",
+                "annual_usage",
+                "unlimited",
+            }
+            & attrs.keys()
+        )
+        assert attrs["cust_code"] == "C01"
+    data.bills_degraded = False
+    assert "current_tier" in entities["tier_remaining"].extra_state_attributes
 
 
 @pytest.mark.parametrize("source,prefix", [("mp", "zr_gas_"), ("pay", "zr_gas_pay_")])

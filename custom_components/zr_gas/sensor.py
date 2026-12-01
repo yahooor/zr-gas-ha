@@ -468,14 +468,22 @@ class ZrGasSensorEntity(CoordinatorEntity[ZrGasDataUpdateCoordinator], SensorEnt
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return additional state attributes extracted by attributes_fn."""
-        if self.coordinator.data is None:
+        data = self.coordinator.data
+        if data is None:
             return {}
-        if self.entity_description.attributes_fn is not None:
-            return {
-                **self.entity_description.attributes_fn(self.coordinator.data),
-                "sensor_key": self.entity_description.key,
+        key = self.entity_description.key
+        if is_bill_derived_unavailable(data, key):
+            attributes = {
+                **_device_attributes(data),
+                "history_complete": False,
+                "missing_years": list(data.bill_missing_years),
             }
-        return {"sensor_key": self.entity_description.key}
+            if key in {"annual_usage", "annual_cost"}:
+                attributes.update(_stats_attributes(data))
+        else:
+            attributes_fn = self.entity_description.attributes_fn
+            attributes = attributes_fn(data) if attributes_fn is not None else {}
+        return {**attributes, "sensor_key": key}
 
 
 async def async_setup_entry(
